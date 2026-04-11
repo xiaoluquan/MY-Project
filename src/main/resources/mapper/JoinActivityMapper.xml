@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.fanghs.association.mapper.JoinActivityMapper">
+
+    <insert id="insert" parameterType="JoinActivity">
+        insert into t_user_activity (activity_id,user_id,apply_time,state)
+        value (#{activityId},#{userId},#{applyTime},#{state})
+    </insert>
+
+    <select id="check" parameterType="JoinActivity" resultType="JoinActivity" >
+        select * from t_user_activity
+        where activity_id=#{activityId} and user_id=#{userId}
+    </select>
+
+</mapper>

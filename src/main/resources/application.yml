@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    name: ssmt
+    url: jdbc:mysql://localhost:3306/stu_society?serverTimezone=Asia/Shanghai
+    username: root  #�û���
+    password: 20040906  #����
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  main:
+    allow-bean-definition-overriding: true
+  mvc:
+    publish-request-handled-event: false
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.fanghs.association.bean
+
+
+ai:
+  api:
+    url: https://api.deepseek.com/chat/completions  # DeepSeek API 地址
+    key: sk-bc3864f3742340859c9a56a6ed5d5070
+    model: deepseek-chat                            # 标准模型；如需思考模式可改为 deepseek-reasoner
+    timeout: 120000                                # 超时时间（毫秒）

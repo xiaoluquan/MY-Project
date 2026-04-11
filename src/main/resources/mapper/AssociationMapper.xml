@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.fanghs.association.mapper.AssociationMapper">
+
+    <select id="associationList" resultType="map">
+        select * from t_association
+        <if test="condition != null and condition != ''">
+            where association_name like CONCAT('%',#{condition},'%')
+        </if>
+    </select>
+
+    <select id="queryAssociationInfo" parameterType="int" resultType="map">
+        SELECT
+            a.id,a.association_name as fullname,a.association_type,a.description as club_infomation,i.activity_name,(select count(u.id) from t_user_association u where  u.association_id = #{id}) as club_number,i.activity_state
+        FROM
+            t_association a
+        LEFT JOIN t_activity i ON a.id = i.association_id
+        WHERE a.id = #{id}
+    </select>
+
+    <select id="associationListWithTypeId" parameterType="int" resultType="map">
+        select *
+        from t_association  t
+        where  t.association_type = #{typeId}
+        <if test="condition != null and condition != ''">
+            and t.association_name like CONCAT('%',#{condition},'%') or t.association_name like CONCAT('%',#{condition},'%')
+        </if>
+    </select>
+
+
+    <select id="getAllAssociationNameWithId" resultType="map">
+        select id,association_name as name
+        from t_association
+    </select>
+
+    <select id="allAssociation" resultType="map">
+        select a.id ,a.association_name as simplename,at.type_name as club_category,a.description,a.createtime as culb_create_time,
+        ( SELECT count( ua.id ) FROM t_user_association ua WHERE  ua.association_id = a.id ) AS club_number
+        from t_association a
+        right join t_association_type at on a.association_type = at.id
+        where 1=1
+        <if test="condition != null and condition != ''">
+            and a.association_name like CONCAT('%',#{condition},'%')
+        </if>
+        <if test="clubCategory != null and clubCategory != ''">
+            and a.association_type = #{clubCategory}
+        </if>
+    </select>
+
+    <select id="getUserAssociation" resultType="map">
+        select a.id ,a.association_name as simplename,at.type_name as club_category,a.description,a.createtime as culb_create_time,
+        ( SELECT count( ua.id ) FROM t_user_association ua WHERE  ua.association_id = a.id ) AS club_number,a.association_name as name
+        from t_association a
+        right join t_association_type at on a.association_type = at.id
+        where a.id in (select association_id from t_user_association where user_id=#{id})
+        <if test="condition != null and condition != ''">
+            and a.association_name like CONCAT('%',#{condition},'%')
+        </if>
+    </select>
+
+    <select id="userManagerActivity" resultType="map">
+        select tua.*,ta.association_name
+        from t_user_association tua right join t_association ta on tua.association_id=ta.id
+        where tua.user_id=#{id} and tua.role_id = 2
+    </select>
+
+    <select id="getAssociationIdByName" parameterType="String" resultType="Association">
+        select *
+        from t_association
+        where association_name = #{name}
+    </select>
+
+    <select id="getAssociationIdById" resultType="Association">
+        select *
+        from t_association
+        where id = #{id}
+    </select>
+    
+    <insert id="insertAssociation" parameterType="Association">
+        insert into t_association(association_name,association_type,createtime)
+        value (#{association_name},#{association_type},#{createTime})
+    </insert>
+
+    <update id="updateAssociation" parameterType="Association">
+        update t_association
+        set association_type=#{association_type},description=#{description},img=#{img},notice=#{notice}
+        where id = #{id}
+    </update>
+
+    <select id="getAssociationAdministratorId" resultType="Integer">
+        select user_id
+        from t_user_association
+        where role_id=2 and association_id=#{associationId}
+    </select>
+
+
+
+
+
+</mapper>

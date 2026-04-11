@@ -1,0 +1,42 @@
+@layout("/common/_container.html"){
+<div class="row">
+    <div class="col-sm-12">
+        <div class="ibox float-e-margins">
+            <div class="ibox-title">
+                <h5>社团财务管理管理</h5>
+            </div>
+            <div class="ibox-content">
+                <div class="row row-lg">
+                    <div class="col-sm-12">
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <#NameCon id="condition" name="社团名称" />
+                            </div>
+                            <div class="col-sm-3">
+                                <#SelectCon id="category" name="财务申请类型">
+                                    <option value="0">全部</option>
+                                    <option value="1">活动花费</option>
+                                    <option value="2">社团内部</option>
+                                </#SelectCon>
+                            </div>
+                            <div class="col-sm-3">
+                                <#button name="搜索" icon="fa-search" clickFun="Finance.search()"/>
+                            </div>
+                        </div>
+                        <div class="hidden-xs" id="FinanceTableToolbar" role="group">
+                            @if(shiro.hasPermission("/finance/apply_agree")){
+                                <#button name="通过" icon="fa-check" clickFun="Finance.agree()"/>
+                            @}
+                            @if(shiro.hasPermission("/finance/apply_refuse")){
+                                <#button name="拒绝" icon="fa-remove" clickFun="Finance.refuse()" space="true"/>
+                            @}
+                        </div>
+                        <#table id="FinanceTable"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="${ctxPath}/static/modular/system/finance/finance_apply.js"></script>
+@}

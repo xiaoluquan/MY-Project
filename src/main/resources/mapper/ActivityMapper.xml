@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.fanghs.association.mapper.ActivityMapper">
+
+    <select id="activity_association" parameterType="int" resultType="map">
+        select DISTINCT a.id as activity_id,a.activity_name,a.activity_end_time,a.activity_place,a.activity_start_time,a.id,a.activity_state,
+        (select username from t_user u where  u.id = a.activity_person_id) as activity_createName,
+        i.association_name as deptName,"校园活动" as activity_categoryName,
+        (select count(ua.id) from t_user_activity ua where a.id=ua.activity_id) as activity_number
+        from t_activity a
+        LEFT JOIN t_association i ON a.association_id = i.id RIGHT JOIN t_user_activity ua ON a.id=ua.activity_id
+        where (activity_state = '3' Or activity_state = '4')
+        <if test="id > 0 ">
+            and association_id = #{id}
+        </if>
+        <if test="condition != null and condition != ''">
+            and activity_name like CONCAT('%',#{condition},'%')
+        </if>
+        <if test="beginTime != null and beginTime != ''">
+            and a.activity_start_time > CONCAT(#{beginTime},' 00:00:00')
+        </if>
+        order by a.activity_start_time DESC
+    </select>
+
+    <insert id="insert" parameterType="Activity">
+        insert into t_activity (activity_name,activity_start_time,activity_end_time,activity_place,activity_person_id,association_id,activity_state)
+        value (#{activity_name},#{activity_start_time},#{activity_end_time},#{activity_place},#{activity_person_id},#{association_id},#{activity_state})
+    </insert>
+
+    <select id="getUserActivity" resultType="map">
+        select DISTINCT a.id as activity_id,a.activity_name,a.activity_end_time,a.activity_place,a.activity_start_time,a.id,a.activity_state,
+        (select username from t_user u where  u.id = a.activity_person_id) as activity_createName,
+        i.association_name as deptName,"校园活动" as activity_categoryName,
+        (select count(ua.id) from t_user_activity ua where a.id=ua.activity_id) as activity_number
+        from t_activity a
+        LEFT JOIN t_association i ON a.association_id = i.id RIGHT JOIN t_user_activity ua ON a.id=ua.activity_id
+        where (activity_state = '3' Or activity_state = '4') and ua.user_id=#{userId}
+        <if test="condition != null and condition != ''">
+            and activity_name like CONCAT('%',#{condition},'%')
+        </if>
+        <if test="beginTime != null and beginTime != ''">
+            and a.activity_start_time > CONCAT(#{beginTime},' 00:00:00')
+        </if>
+        order by a.activity_start_time DESC
+    </select>
+
+    <select id="getApplyList" resultType="map">
+        select DISTINCT a.id as activity_id,a.activity_name,a.activity_end_time,a.activity_place,a.activity_start_time,a.id,a.activity_state,
+        (select username from t_user u where  u.id = a.activity_person_id) as activity_createName,
+        i.association_name as deptName,"校园活动" as activity_categoryName,
+        0 as activity_number,"待处理" as activity_stateName
+        from t_activity a
+        LEFT JOIN t_association i ON a.association_id = i.id
+        where (activity_state = '1' Or activity_state = '2')
+        <if test="condition != null and condition != ''">
+            and activity_name like CONCAT('%',#{condition},'%')
+        </if>
+        order by a.id DESC
+    </select>
+
+    <select id="selectById" resultType="Activity">
+        select *
+        from t_activity
+        where id = #{id}
+    </select>
+
+    <update id="updateActivityStateById" parameterType="int">
+        update t_activity
+        set activity_state = #{activityState}
+        where id = #{id}
+    </update>
+
+
+
+
+
+</mapper>

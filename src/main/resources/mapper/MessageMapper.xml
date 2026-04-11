@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.fanghs.association.mapper.MessageMapper">
+
+    <insert id="insert" parameterType="Message">
+        insert into t_message(title,content,sendUser,receiveUser,createtime)
+        value (#{title},#{content},#{sendUser},#{receiveUser},#{createtime})
+    </insert>
+
+    <select id="userMessage" parameterType="String" resultType="map">
+        select *
+        from t_message
+        where receiveUser = #{id}
+        <if test="condition != null and condition != ''">
+            and (title like CONCAT('%',#{condition},'%') or content like CONCAT('%',#{condition},'%'))
+        </if>
+        order by createtime desc
+    </select>
+</mapper>

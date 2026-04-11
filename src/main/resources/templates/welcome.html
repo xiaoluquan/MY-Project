@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport"
+		  content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<meta http-equiv="X-UA-Compatible" content="IE=Edge">
+	<title>欢迎页面</title>
+	<link rel="stylesheet" type="text/css" href="/modular/system/welcome/ResetStyle.css"/>
+	<link rel="stylesheet" type="text/css" href="/modular/system/welcome/Style.css"/>
+	<link href="/css/bootstrap.min.css?v=3.3.6" rel="stylesheet">
+	<script src="/js/jquery.min.js?v=2.1.4"></script>
+	<script src="/js/bootstrap.min.js?v=3.3.6"></script>
+	<script src="/js/common/Feng.js"></script>
+	<style>
+		body {
+			background-color: #f5f5f5;
+		}
+
+		.aui {
+			color: black;
+			position: relative;
+			z-index: 9999;
+		}
+
+		a:hover, a:visited {
+			color: black;
+			text-decoration: none;
+		}
+
+		.club-card {
+			background-color: #ffffff;
+			padding: 15px 20px;
+			margin: 10px;
+			border-radius: 10px;
+			box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+			transition: all 0.3s ease-in-out;
+		}
+
+		.club-card:hover {
+			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+		}
+
+		.club-title {
+			font-size: 18px;
+			font-weight: bold;
+		}
+
+		.club-list-container {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 20px;
+		}
+
+		.club-card a {
+			display: block;
+		}
+
+		.container.clearfix {
+			padding-top: 20px;
+		}
+
+		.search input {
+			height: 32px;
+		}
+
+		.Footer {
+			text-align: center;
+			padding: 20px;
+			color: #888;
+		}
+	</style>
+</head>
+<body>
+<img class="bg" src="/modular/system/welcome/bg.png">
+<div class="wrap">
+	<div class="main">
+		<div class="header">
+			<div class="headerTitle clearfix">
+				<div class="PageTitle" style="width: 100px"><img src="/modular/system/welcome/HDU.png"></div>
+				<div class="logo"><img style="width: 200px" src="/modular/system/welcome/font.png"></div>
+			</div>
+			<img class="headerPost" src="/modular/system/welcome/pcbanner.png"/>
+		</div>
+
+		<div class="MVArea">
+			<div class="MVAreaNav">
+				<ul class="SlectList">
+					<li onclick="getClubWithCategoryId(0);">全部社团</li>
+					<li onclick="getClubWithCategoryId(1);">体育竞技类</li>
+					<li onclick="getClubWithCategoryId(2);">文化艺术类</li>
+					<li onclick="getClubWithCategoryId(3);">兴趣拓展类</li>
+					<li onclick="getClubWithCategoryId(4);">志愿服务类</li>
+					<li>|</li>
+					<li onclick="getNotice();">公告</li>
+					<li>|</li>
+					<li><a href="/mgr/login" style="color: white">登录</a></li>
+					<li><a href="/mgr/register" style="color: white">注册</a></li>
+				</ul>
+				<div class="search">
+					<input placeholder="搜索" type="text" id="search"/>
+					<button type="button"><img src="/modular/system/welcome/searchicon.png"></button>
+				</div>
+			</div>
+
+			<div class="container clearfix">
+				<div class="club-list-container" id="club_wall">
+					<!-- 社团卡片展示 -->
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script type="text/javascript">
+	var condition;
+
+	$(function () {
+		all(condition);
+		$("#search").keydown(function (event) {
+			if (event.keyCode === 13) {
+				condition = document.getElementById("search").value;
+				all(condition);
+			}
+		});
+	});
+
+	function all(condition) {
+		var d = condition;
+		var html = '';
+		$("#club_wall").html(html);
+		$.ajax({
+			url: "${ctxPath}/welcome/clublist",
+			type: "POST",
+			data: {condition: d},
+			dataType: "json",
+			async: true,
+			success: function (data) {
+				if (data != null && data.length > 0) {
+					for (var i = 0; i < data.length; i++) {
+						html += '<div class="club-card col-md-3">' +
+								'<a class="aui" href="/welcome/clubdetil/' + data[i].id + '" target="_blank">' +
+								'<div class="club-title">' + data[i].association_name + '</div>' +
+								'</a>' +
+								'</div>';
+					}
+				} else {
+					html += '<div style="text-align: center;color: #666">暂未找到社团</div>';
+				}
+				$("#club_wall").html(html);
+			}
+		});
+	}
+
+	function getClubWithCategoryId(categoryId) {
+		if (categoryId === 0) {
+			all();
+		} else {
+			var html = '';
+			$("#club_wall").html(html);
+			$.ajax({
+				url: "${ctxPath}/welcome/clublist/category/" + categoryId,
+				dataType: "json",
+				data: {categoryId, condition},
+				async: true,
+				success: function (data) {
+					if (data != null && data.length > 0) {
+						for (var i = 0; i < data.length; i++) {
+							html += '<div class="club-card col-md-3">' +
+									'<a class="aui" href="/welcome/clubdetil/' + data[i].id + '" target="_blank">' +
+									'<div class="club-title">' + data[i].association_name + '</div>' +
+									'</a>' +
+									'</div>';
+						}
+					} else {
+						html += '<div style="text-align: center;color: #666">暂未找到社团</div>';
+					}
+					$("#club_wall").html(html);
+				}
+			});
+		}
+	}
+
+	function getNotice() {
+		var html = '';
+		$("#club_wall").html(html);
+		$.ajax({
+			url: "/welcome/list",
+			dataType: "json",
+			async: true,
+			success: function (data) {
+				if (data != null && data.length > 0) {
+					for (var i = 0; i < data.length; i++) {
+						html += '<div class="container-fluid">' +
+								'<div class="row">' +
+								'<div class="col-sm-12">' +
+								'<div class="alert alert-success alert-dismissable">' +
+								'<span><strong>' + data[i].createtime + '</strong></span> ' + data[i].content +
+								'<button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>' +
+								'</div>' +
+								'</div>' +
+								'</div>' +
+								'</div>';
+					}
+				} else {
+					html += '<div class="container-fluid">' +
+							'<div class="row">' +
+							'<div class="col-sm-12">' +
+							'<div class="alert alert-info alert-dismissable">' +
+							'<span>暂无公告信息</span>' +
+							'<button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>' +
+							'</div>' +
+							'</div>' +
+							'</div>' +
+							'</div>';
+				}
+				$("#club_wall").html(html);
+			}
+		});
+	}
+</script>
+</body>
+</html>

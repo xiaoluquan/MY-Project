@@ -1,0 +1,26 @@
+@layout("/common/_container.html"){
+<div class="ibox float-e-margins">
+    <div class="ibox-content">
+        <div class="form-horizontal" id="deptInfoForm">
+
+            <input type="hidden" id="id" value="">
+
+            <div class="row">
+                <div class="col-sm-6 b-r">
+                    <#input id="simplename" name="社团名称" underline="true"/>
+
+                    <#input id="fullname" name="学号" underline="true"/>
+
+                    <#input id="tips" name="申请原因" underline="true"/>
+
+                    <#button btnCss="info" name="提交" id="ensure" icon="fa-check" clickFun="DeptInfoDlg.addSubmit()"/>
+                    <#button btnCss="danger" name="取消" id="cancel" icon="fa-eraser" clickFun="DeptInfoDlg.close()"/>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+<script src="/modular/system/dept/dept_info.js"></script>
+@}

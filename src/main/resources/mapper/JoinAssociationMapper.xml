@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.fanghs.association.mapper.JoinAssociationMapper">
+
+    <insert id="insert" parameterType="JoinAssociation">
+        insert into t_apply_join_association (association_id,user_id,apply_time,state)
+        value (#{associationId},#{userId},#{applyTime},#{state})
+    </insert>
+
+    <select id="check" parameterType="JoinAssociation" resultType="JoinAssociation" >
+        select * from t_user_association
+        where association_id=#{associationId} and user_id=#{userId}
+    </select>
+
+    <select id="listByUserId" resultType="map">
+        select taja.id,taja.user_id,taja.association_id,taja.apply_time as applytime,u.username as userid,a.association_name as deptid
+        from t_apply_join_association taja RIGHT JOIN t_user u ON taja.user_id = u.id RIGHT JOIN t_association a ON taja.association_id=a.id
+        where taja.state=0 AND
+        taja.association_id in(
+		SELECT association_id
+		FROM t_user_association tua
+		WHERE tua.user_id=#{id} AND tua.role_id=2
+        )
+        <if test="condition != null  and condition != ''  ">AND u.username like CONCAT('%',#{condition},'%') </if>
+    </select>
+
+    <select id="getJoinAssociationById" parameterType="int" resultType="JoinAssociation">
+        SELECT id,association_id as associationId,user_id as userId,state,apply_time as applyTime
+        FROM t_apply_join_association WHERE id = #{id}
+    </select>
+
+    <insert id="insertJoinAssociation" parameterType="int">
+        insert into t_user_association(user_id,association_id,role_id)
+        value (#{userId},#{associationId},#{roleId})
+    </insert>
+
+    <update id="updateById" parameterType="JoinAssociation">
+        update t_apply_join_association
+        set state=#{state}
+        where id = #{id}
+    </update>
+
+    <select id="checkJoin" parameterType="JoinAssociation" resultType="JoinAssociation" >
+        select * from t_apply_join_association
+        where association_id=#{associationId} and user_id=#{userId} and state=#{state}
+    </select>
+
+</mapper>

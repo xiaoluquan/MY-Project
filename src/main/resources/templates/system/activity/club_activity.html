@@ -1,0 +1,39 @@
+@layout("/common/_container.html"){
+<div class="row">
+    <div class="col-sm-12">
+        <div class="ibox float-e-margins">
+            <div class="ibox-title">
+                <h5>社团活动审核</h5>
+            </div>
+            <div class="ibox-content">
+                <div class="row row-lg">
+                    <div class="col-sm-12">
+                        <div class="row">
+                            <div class="col-lg-10 col-sm-9">
+                                <div class="row">
+                                    <div class="col-lg-4 col-sm-4">
+                                        <#NameCon id="condition" name="活动名称" placeholder="活动名称"/>
+                                    </div>
+                                    <div class="col-lg-4 col-sm-4">
+                                        <#button name="搜索" icon="fa-search" clickFun="Activity.search()"/>
+                                        <#button name="重置" icon="fa-trash" clickFun="Activity.resetSearch()" space="true"/>
+                                    </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hidden-xs" id="ActivityTableToolbar" role="group">
+                        <#button name="同意申请" icon="fa-edit" clickFun="Activity.openActivityDetail()" space="true"/>
+                    </div>
+                    <#table id="ActivityTable"/>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="/modular/system/activity/club_activity.js"></script>
+<script>
+    laydate.render({
+        elem: '#condition'
+    });
+</script>
+@}

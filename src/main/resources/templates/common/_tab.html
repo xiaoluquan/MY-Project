@@ -1,0 +1,92 @@
+<nav class="navbar-default navbar-static-side" role="navigation">
+    <div class="nav-close"><i class="fa fa-times-circle"></i>
+    </div>
+    <div class="sidebar-collapse">
+        <ul class="nav" id="side-menu">
+            <li class="nav-header">
+                <div class="dropdown profile-element">
+                    <span>
+                        <img alt="image" class="img-circle" src=${session.user.avatar} width="64px" height="64px"/>
+                    </span>
+                    <a data-toggle="dropdown" class="dropdown-toggle" href="#">
+                        <span class="clear">
+                            <span class="block m-t-xs"><strong class="font-bold">超级管理员:${session.user.username}</strong></span>
+                            <span class="text-muted text-xs block">
+                                <b class="caret"></b>
+                            </span>
+                        </span>
+                    </a>
+                    <ul class="dropdown-menu m-t-xs">
+                        <li><a class="J_menuItem" href="/mgr/showInfo">个人资料</a></li>
+                        <li><a class="J_menuItem" href="/mgr/toUpdatePassword">修改密码</a></li>
+                        <li class="divider"></li>
+                        <li><a href="/mgr/logout">安全退出</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="logo-element">FHS
+                </div>
+            </li>
+            <li>
+                <a href="/" target="_blank">
+                    <i class="fa fa-home"></i>
+                    <span class="nav-label">首页</span>
+                </a>
+            </li>
+            <li>
+                <a href="#">
+                    <i class=""></i>
+                    <span class="nav-label">社团活动</span>
+                    <span class="fa arrow"></span>
+                </a>
+                <ul class="nav nav-second-level">
+                    <li>
+                        <a class="J_menuItem" href="/activity" name="tabMenuItem">社团活动列表</a>
+                    </li>
+                </ul>
+            </li>
+            <li>
+                <a href="#">
+                    <i class=""></i>
+                    <span class="nav-label">社团管理</span>
+                    <span class="fa arrow"></span>
+                </a>
+                <ul class="nav nav-second-level">
+                    <li>
+                        <a class="J_menuItem" href="/mgr/toUserManager" name="tabMenuItem">用户管理</a>
+                    </li>
+                    <li>
+                        <a class="J_menuItem" href="/dept/club" name="tabMenuItem">社团一览</a>
+                    </li>
+                </ul>
+            </li>
+            <li>
+                <a href="#">
+                    <i class=""></i>
+                    <span class="nav-label">处理申请</span>
+                    <span class="fa arrow"></span>
+                </a>
+                <ul class="nav nav-second-level">
+                    <li>
+                        <a class="J_menuItem" href="/activity/toExamineActivity" name="tabMenuItem">活动申请审核</a>
+                    </li>
+                    <li>
+                        <a class="J_menuItem" href="/dept/establishList" name="tabMenuItem">社团申请审核</a>
+                    </li>
+                </ul>
+            </li>
+            <li>
+                <a href="#">
+                    <i class=""></i>
+                    <span class="nav-label">消息通知</span>
+                    <span class="fa arrow"></span>
+                </a>
+                <ul class="nav nav-second-level">
+                    <li>
+                        <a class="J_menuItem" href="/message" name="tabMenuItem">我的消息</a>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</nav>
