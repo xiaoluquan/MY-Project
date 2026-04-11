@@ -45,4 +45,8 @@
         where association_id=#{associationId} and user_id=#{userId} and state=#{state}
     </select>
 
+    <select id="getTotalCount" resultType="int">
+        select count(*) from t_apply_join_association
+    </select>
+
 </mapper>

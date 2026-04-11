@@ -1,27 +1,24 @@
 package com.fanghs.association.controller;
 
 import com.fanghs.association.bean.Association;
+import com.fanghs.association.bean.User;
+import com.fanghs.association.mapper.ActivityMapper;
+import com.fanghs.association.mapper.AssociationMapper;
+import com.fanghs.association.mapper.JoinAssociationMapper;
+import com.fanghs.association.mapper.UserMapper;
 import com.fanghs.association.service.ActivityService;
 import com.fanghs.association.service.AssociationService;
 import com.fanghs.association.util.DeptWarpper;
-import com.fanghs.association.util.RedisUtils;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apache.ibatis.annotations.Param;
+import com.fanghs.association.util.ResponseData;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Controller
-@RequestMapping("/welcome")
+@RestController
+@RequestMapping("/api/welcome")
 public class WelcomeController extends BaseController {
 
     @Autowired
@@ -31,76 +28,78 @@ public class WelcomeController extends BaseController {
     private ActivityService activityService;
 
     @Autowired
-    private RedisUtils redisUtils;
+    private AssociationMapper associationMapper;
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    @Autowired
+    private ActivityMapper activityMapper;
 
+    @Autowired
+    private UserMapper userMapper;
 
-    /**
-     * 获取所有的社团信息
-     * @param condition
-     * @return
-     */
-    @RequestMapping(value = "/clublist")
-    @ResponseBody
-    public Object clublist(@Param("condition") String condition) {
+    @Autowired
+    private JoinAssociationMapper joinAssociationMapper;
+
+    @GetMapping("/clublist")
+    public ResponseData clublist(@RequestParam(required = false) String condition) {
         List<Map<String, Object>> list = this.associationService.associationList(condition);
-        return super.warpObject(new DeptWarpper(list));
+        return ResponseData.success(new DeptWarpper(list).wrap());
     }
 
     /**
-     * 跳转社团详情页
-     * @param id
-     * @param model
-     * @return
+     * 获取社团详情
+     * @param id 社团ID
      */
-    @RequestMapping(value = "/clubdetil/{id}")
-    public Object clubDetil(@PathVariable("id") int id, Model model) {
-        if (id <=0 || "".equals(id)){
-            return "/404";
-        }
-        model.addAttribute("item", id);
-        return "/clubdetail";
-    }
-
-    /**
-     * 社团详细信息
-     * @param id
-     * @param model
-     * @return
-     */
-    @RequestMapping(value = "/club/{id}")
-    @ResponseBody
-    public Object club(@PathVariable("id") int id, Model model) {
+    @GetMapping("/club/{id}")
+    public ResponseData club(@PathVariable("id") int id) {
         List<Map<String, Object>> list = this.associationService.queryAssociationInfo(id);
-        model.addAttribute("item", id);
-        return super.warpObject(new DeptWarpper(this.associationService.queryAssociationInfo(id)));
+        return ResponseData.success(new DeptWarpper(list).wrap());
     }
 
     /**
-     * 社团活动列表
-     * @param id
-     * @param condition
-     * @return
+     * 获取社团活动列表
+     * @param id 社团ID
+     * @param condition 搜索条件
      */
-    @RequestMapping(value = "/clubactivity/{id}")
-    @ResponseBody
-    public Object clublist(@PathVariable int id, String condition) {
-        List<Map<String, Object>> activity_list = this.activityService.activity_association(id, condition,null);
-        return super.warpObject(new DeptWarpper(activity_list));
+    @GetMapping("/clubactivity/{id}")
+    public ResponseData clubActivity(@PathVariable int id,
+                                     @RequestParam(required = false) String condition) {
+        List<Map<String, Object>> activityList = this.activityService.activity_association(id, condition, null);
+        return ResponseData.success(new DeptWarpper(activityList).wrap());
     }
 
     /**
-     * 按分类查看社团
-     * @param categoryId
-     * @param condition
-     * @return
+     * 按分类获取社团列表
+     * @param categoryId 分类ID
+     * @param condition 搜索条件
      */
-    @RequestMapping(value = "/clublist/category/{categoryId}")
-    @ResponseBody
-    public Object associationListWithTypeId(@Param("categoryId") int categoryId, String condition) {
+    @GetMapping("/clublist/category/{categoryId}")
+    public ResponseData associationListWithTypeId(@PathVariable int categoryId,
+                                                   @RequestParam(required = false) String condition) {
         List<Map<String, Object>> list = this.associationService.associationListWithTypeId(categoryId, condition);
-        return super.warpObject(new DeptWarpper(list));
+        return ResponseData.success(new DeptWarpper(list).wrap());
     }
 
+    /**
+     * 获取系统统计数据
+     * 包括社团总数、活动总数、用户总数和申请总数
+     */
+    @GetMapping("/stats")
+    public ResponseData stats() {
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("totalClubs", associationMapper.getTotalCount());
+        stats.put("totalActivities", activityMapper.getTotalCount());
+        stats.put("totalUsers", userMapper.getTotalCount(null));
+        stats.put("totalApplies", joinAssociationMapper.getTotalCount());
+        return ResponseData.success(stats);
+    }
+
+    /**
+     * 获取用户加入的社团列表
+     * @param userId 用户ID
+     */
+    @GetMapping("/myclubs")
+    public ResponseData myClubs(@RequestParam int userId) {
+        List<Map<String, Object>> list = associationService.getUserAssociation(userId, null);
+        return ResponseData.success(new DeptWarpper(list).wrap());
+    }
 }

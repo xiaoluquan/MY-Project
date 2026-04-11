@@ -63,11 +63,19 @@ public class ShiroConfiguration {
         filterMap.put("/assets/**", "anon");  // Vue 构建产物
         filterMap.put("/favicon.ico", "anon");
 
-        // API：AI 问答在未登录时也要可用（与欢迎页一致）；必须写在 /api/** 之前
+        // API：AI 问答在未登录时也要可用；必须写在 /api/** 之前
         filterMap.put("/api/ai/**", "anon");
-        filterMap.put("/api/auth/login", "anon");
-        filterMap.put("/api/**", "apiAuthc");
+        filterMap.put("/api/auth/**", "anon");
+        // 公开接口：登录注册、统计、社团列表、活动、我的社团等
+        filterMap.put("/api/user/login", "anon");
+        filterMap.put("/api/user/register", "anon");
+        filterMap.put("/api/user/list", "anon");
+        filterMap.put("/api/apply/**", "anon");
+        filterMap.put("/api/dept/**", "anon");
+        filterMap.put("/api/activity/**", "anon");
         filterMap.put("/api/health", "anon");
+        filterMap.put("/api/welcome/**", "anon");
+        filterMap.put("/api/**", "apiAuthc");
 
         filterMap.put("/mgr/login", "anon");
         filterMap.put("/mgr/loginIn", "anon");

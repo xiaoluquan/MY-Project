@@ -11,10 +11,14 @@
 
     <select id="queryAssociationInfo" parameterType="int" resultType="map">
         SELECT
-            a.id,a.association_name as fullname,a.association_type,a.description as club_infomation,i.activity_name,(select count(u.id) from t_user_association u where  u.association_id = #{id}) as club_number,i.activity_state
+            a.id,
+            a.association_name,
+            a.association_type,
+            a.description,
+            a.createtime,
+            (SELECT COUNT(u.id) FROM t_user_association u WHERE u.association_id = a.id) AS member_count
         FROM
             t_association a
-        LEFT JOIN t_activity i ON a.id = i.association_id
         WHERE a.id = #{id}
     </select>
 
@@ -33,6 +37,11 @@
         from t_association
     </select>
 
+    <select id="getTotalCount" resultType="int">
+        select count(*) from t_association
+    </select>
+
+    <!-- 获取所有社团列表（带类型名称和成员数） -->
     <select id="allAssociation" resultType="map">
         select a.id ,a.association_name as simplename,at.type_name as club_category,a.description,a.createtime as culb_create_time,
         ( SELECT count( ua.id ) FROM t_user_association ua WHERE  ua.association_id = a.id ) AS club_number

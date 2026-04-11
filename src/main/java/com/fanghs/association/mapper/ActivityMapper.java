@@ -56,5 +56,10 @@ public interface ActivityMapper {
      */
     void updateActivityStateById(int id,int activityState);
 
+    /**
+     * 获取活动总数
+     */
+    int getTotalCount();
+
 
 }

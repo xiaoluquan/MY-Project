@@ -2,19 +2,20 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.fanghs.association.mapper.ActivityMapper">
 
+    <!-- 获取社团活动列表（已通过或已结束的活动） -->
     <select id="activity_association" parameterType="int" resultType="map">
-        select DISTINCT a.id as activity_id,a.activity_name,a.activity_end_time,a.activity_place,a.activity_start_time,a.id,a.activity_state,
-        (select username from t_user u where  u.id = a.activity_person_id) as activity_createName,
+        select a.id as activity_id,a.activity_name,a.activity_end_time,a.activity_place,a.activity_start_time,a.activity_state,
+        (select username from t_user u where u.id = a.activity_person_id) as activity_createName,
         i.association_name as deptName,"校园活动" as activity_categoryName,
-        (select count(ua.id) from t_user_activity ua where a.id=ua.activity_id) as activity_number
+        (select count(ua.id) from t_user_activity ua where ua.activity_id=a.id) as activity_number
         from t_activity a
-        LEFT JOIN t_association i ON a.association_id = i.id RIGHT JOIN t_user_activity ua ON a.id=ua.activity_id
+        LEFT JOIN t_association i ON a.association_id = i.id
         where (activity_state = '3' Or activity_state = '4')
-        <if test="id > 0 ">
-            and association_id = #{id}
+        <if test="id != null and id > 0 ">
+            and a.association_id = #{id}
         </if>
         <if test="condition != null and condition != ''">
-            and activity_name like CONCAT('%',#{condition},'%')
+            and a.activity_name like CONCAT('%',#{condition},'%')
         </if>
         <if test="beginTime != null and beginTime != ''">
             and a.activity_start_time > CONCAT(#{beginTime},' 00:00:00')
@@ -69,6 +70,10 @@
         set activity_state = #{activityState}
         where id = #{id}
     </update>
+
+    <select id="getTotalCount" resultType="int">
+        select count(*) from t_activity
+    </select>
 
 
 

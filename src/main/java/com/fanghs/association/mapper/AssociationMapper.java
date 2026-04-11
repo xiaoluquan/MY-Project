@@ -35,7 +35,17 @@ public interface AssociationMapper {
      * 获取社团名称和id
      * @return
      */
+    /**
+     * 获取所有社团名称和id
+     * @return
+     */
     List<Map<String, Object>> getAllAssociationNameWithId();
+
+    /**
+     * 获取总数
+     * @return
+     */
+    int getTotalCount();
 
     /**
      * 获取所有社团

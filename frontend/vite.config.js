@@ -1,22 +1,15 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
   server: {
     proxy: {
-      // 后端 API（我们新加的 /api/**）
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
-      // 兼容旧页面的接口路径（先不改后端，Vue 直接复用现有 Controller）
       '/welcome': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      '/mgr': {
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
@@ -24,7 +17,18 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
-      // 兼容旧静态资源路径（css/js/img/fonts/modular）
+      '/activity': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/apply': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/message': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
       '/css': { target: 'http://localhost:8080', changeOrigin: true },
       '/js': { target: 'http://localhost:8080', changeOrigin: true },
       '/img': { target: 'http://localhost:8080', changeOrigin: true },

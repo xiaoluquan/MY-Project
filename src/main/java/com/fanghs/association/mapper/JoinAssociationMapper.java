@@ -53,6 +53,11 @@ public interface JoinAssociationMapper {
      */
     void updateById(JoinAssociation joinAssociation);
 
+    /**
+     * 获取申请记录总数
+     */
+    int getTotalCount();
+
 
     /**
      * 判断是否重复提交申请

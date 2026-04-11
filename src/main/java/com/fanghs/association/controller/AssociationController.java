@@ -3,25 +3,17 @@ package com.fanghs.association.controller;
 import com.fanghs.association.bean.*;
 import com.fanghs.association.service.*;
 import com.fanghs.association.util.DeptWarpper;
-import com.fanghs.association.util.ServiceException;
+import com.fanghs.association.util.ResponseData;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpRequest;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 import java.util.*;
 
-@RequestMapping("/dept")
-@Controller
+@RestController
+@RequestMapping("/api/dept")
 public class AssociationController extends BaseController {
-
-    private String PREFIX = "/system/dept/";
 
     @Autowired
     private AssociationService associationService;
@@ -38,106 +30,88 @@ public class AssociationController extends BaseController {
     @Autowired
     private MessageService messageService;
 
-    /**
-     * 获取部门的tree列表
-     */
-    @RequestMapping(value = "/tree")
-    @ResponseBody
-    public List tree(HttpSession session) {
-        User user = (User)session.getAttribute("user");
-        List<Role>  roleLists = this.userService.queryUserRoleList(user.getId());
-        List roleId = new ArrayList();
-        for (Role role : roleLists){
+    @GetMapping("/tree")
+    public ResponseData tree(HttpSession session) {
+        User user = (User) session.getAttribute("user");
+        List<Role> roleLists = this.userService.queryUserRoleList(user.getId());
+        List<Integer> roleId = new ArrayList<>();
+        for (Role role : roleLists) {
             roleId.add(role.getId());
         }
-        if (roleId.contains(1)){
-            //超级管理员显示全部社团
+        if (roleId.contains(1)) {
             List associationTree = this.associationService.getAllAssociationNameWithId();
-            return associationTree;
-        }else {
-            //社团管理员、会员显示加入的社团
-            List userAssociationTree = this.associationService.getUserAssociation(user.getId(),null);
-            return userAssociationTree;
+            return ResponseData.success(associationTree);
+        } else {
+            List userAssociationTree = this.associationService.getUserAssociation(user.getId(), null);
+            return ResponseData.success(userAssociationTree);
         }
     }
 
     /**
-     * 跳转到社团一览页面
+     * 获取社团列表
+     * @param condition 搜索条件
+     * @param clubCategory 分类筛选（6表示我的社团）
+     * @param session 用户会话
      */
-    @RequestMapping("/club")
-    public String allClub(Model model) {
-        return PREFIX + "allclub";
-    }
-
-    /**
-     * 获取所有的社团（包括社团信息）
-     * @param condition
-     * @return
-     */
-    @RequestMapping(value = "/allclub")
-    @ResponseBody
-    public Object allClub(String condition, String clubCategory, HttpSession session) {
-        if ("6".equals(clubCategory)){
-            User user = (User)session.getAttribute("user");
-            List<Map<String, Object>> userList = this.associationService.getUserAssociation(user.getId(),condition);
-            return super.warpObject(new DeptWarpper(userList));
-        }else {
+    @GetMapping("/allclub")
+    public ResponseData allClub(@RequestParam(required = false) String condition,
+                                @RequestParam(required = false) String clubCategory,
+                                HttpSession session) {
+        if ("6".equals(clubCategory)) {
+            User user = (User) session.getAttribute("user");
+            List<Map<String, Object>> userList = this.associationService.getUserAssociation(user.getId(), condition);
+            return ResponseData.success(new DeptWarpper(userList).wrap());
+        } else {
             List<Map<String, Object>> list = this.associationService.allAssociation(condition, clubCategory);
-            return super.warpObject(new DeptWarpper(list));
+            return ResponseData.success(new DeptWarpper(list).wrap());
         }
     }
 
     /**
-     * 申请加入社团
+     * 用户申请加入社团
+     * @param deptId 社团ID
+     * @param session 用户会话
      */
-    @RequestMapping(value = "/apply")
-    @ResponseBody
-    public Object join(@RequestParam int deptId, HttpSession session) {
-        JoinAssociation join = new JoinAssociation();
+    @PostMapping("/apply")
+    public ResponseData join(@RequestParam int deptId, HttpSession session) {
         User user = (User) session.getAttribute("user");
+        JoinAssociation join = new JoinAssociation();
         join.setAssociationId(deptId);
         join.setUserId(user.getId());
         join.setApplyTime(new Date());
         join.setState(0);
         JoinAssociation joinAssociation1 = this.joinAssociationService.checkJoin(join);
-        if (joinAssociation1!=null){
-            throw new ServiceException(402,"你已经提交申请，请等待管理员审核！！！");
+        if (joinAssociation1 != null) {
+            return ResponseData.error(402, "你已经提交申请，请等待管理员审核");
         }
         int i = this.userService.insert(join);
-        if (i==-1){
-            throw new ServiceException(402,"你已是该社团会员！！！");
+        if (i == -1) {
+            return ResponseData.error(402, "你已是该社团会员");
         }
         Message message = new Message();
         message.setTitle("审核成员加入社团");
         String associationName = this.associationService.getAssociationIdById(deptId).getAssociation_name();
-        message.setContent(user.getUsername()+"申请加入"+associationName+",请及时处理。");
+        message.setContent(user.getUsername() + "申请加入" + associationName + ",请及时处理。");
         message.setSendUser(6);
         message.setCreatetime(new Date());
-        List list = this.associationService.getAssociationAdministratorId(deptId);
-        for (int j =0; j<list.size(); j++){
-            message.setReceiveUser((int)list.get(j));
+        List<Integer> adminIds = this.associationService.getAssociationAdministratorId(deptId);
+        for (int j = 0; j < adminIds.size(); j++) {
+            message.setReceiveUser(adminIds.get(j));
             this.messageService.insert(message);
         }
         return SUCCESS_TIP;
     }
 
     /**
-     * 跳转到创建社团
-     */
-    @RequestMapping("/dept_apply")
-    public String deptAdd() {
-        return PREFIX + "dept_add";
-    }
-
-    /**
      * 申请创建社团
+     * @param request 请求参数
+     * @param session 用户会话
      */
-    @RequestMapping(value = "/add")
-    @ResponseBody
-    public Object add(HttpServletRequest request,HttpSession session) {
+    @PostMapping("/add")
+    public ResponseData add(HttpServletRequest request, HttpSession session) {
         String account = request.getParameter("fullname");
         User LoginUser = (User) session.getAttribute("user");
-        if (account.equals(LoginUser.getAccount())){
+        if (account.equals(LoginUser.getAccount())) {
             User user = this.userService.getUserByAccount(account);
             EstablishAssociation establishAssociation = new EstablishAssociation();
             establishAssociation.setAssociation_name(request.getParameter("simplename"));
@@ -146,108 +120,89 @@ public class AssociationController extends BaseController {
             establishAssociation.setUser_id(user.getId());
             establishAssociation.setState(0);
             int i = this.establishAssociationService.insert(establishAssociation);
-            if (i==-1){
-                throw new ServiceException(402,"你已经提交申请，请等待管理员审核！！！");
+            if (i == -1) {
+                return ResponseData.error(402, "你已经提交申请，请等待管理员审核");
             }
-        }else {
-            throw new ServiceException(402,"学号填写错误，请输入该用户账号学号！！！");
+        } else {
+            return ResponseData.error(402, "学号填写错误，请输入该用户账号学号");
         }
         return SUCCESS_TIP;
     }
 
     /**
-     * 跳转到申请创建社团列表
+     * 获取社团创建申请列表
+     * @param currentPage 当前页码
      */
-    @RequestMapping("/establishList")
-    @ResponseBody
-    public ModelAndView findAll(@RequestParam(defaultValue = "1")int currentPage) {
+    @GetMapping("/establishList")
+    public ResponseData findAll(@RequestParam(defaultValue = "1") int currentPage) {
         PageInfo<EstablishAssociation> establishAssociationPageInfo = this.establishAssociationService.findAll(currentPage);
-        ModelAndView mv = new ModelAndView();
-        mv.addObject("establishAssociationPageInfo", establishAssociationPageInfo);
-        mv.setViewName(PREFIX + "dept_agree");
-        return mv;
+        return ResponseData.success(establishAssociationPageInfo);
     }
 
     /**
-     * 同意申请
-     * @param id
-     * @return
+     * 同意创建社团申请
+     * @param id 申请ID
      */
-    @RequestMapping("/agreeEstablish")
-    public String agreeEstablish(int id){
-        int state = 1;      //1:同意
-        //修改活动状态
-        this.establishAssociationService.updateStateById(id,state);
-        //获取该记录
+    @PutMapping("/agreeEstablish")
+    public ResponseData agreeEstablish(@RequestParam int id) {
+        int state = 1;
+        this.establishAssociationService.updateStateById(id, state);
         EstablishAssociation establishAssociation = this.establishAssociationService.selectById(id);
         Association association = new Association();
-        //获取社团名称
         association.setAssociation_name(establishAssociation.getAssociation_name());
-//        //获取img地址
-//        association.setImg("http://pic1.cxtuku.com/00/16/14/b604ffa0822c.jpg");
-        //获取当前时间
         association.setCreateTime(new Date());
-        //社团类别默认为体育竞技(association_type=1)
         association.setAssociation_type(1);
-        //插入该社团到t_association表中
         this.associationService.insertAssociation(association);
 
-        //通过association_name查询该记录并获得该社团id
         Association association1 = this.associationService.getAssociationIdByName(establishAssociation.getAssociation_name());
-        //获取该社团id
         int associationId = association1.getId();
-        //获取申请人id
         int userId = establishAssociation.getUser_id();
-        //角色为该社团管理员 roleId=2
         int roleId = 2;
-        //插入数据到t_user_association表
-        this.joinAssociationService.insertJoinAssociation(userId,associationId,roleId);
-        return "redirect:establishList";
+        this.joinAssociationService.insertJoinAssociation(userId, associationId, roleId);
+        return SUCCESS_TIP;
     }
+
     /**
-     * 拒绝申请
-     * @param id
-     * @return
+     * 拒绝创建社团申请
+     * @param id 申请ID
      */
-    @RequestMapping("/disagreeEstablish")
-    public String disagreeEstablish(int id){
-        int state = 2;      //2:不同意
-        //修改活动状态
-        this.establishAssociationService.updateStateById(id,state);
-        return "redirect:establishList";
+    @PutMapping("/disagreeEstablish")
+    public ResponseData disagreeEstablish(@RequestParam int id) {
+        int state = 2;
+        this.establishAssociationService.updateStateById(id, state);
+        return SUCCESS_TIP;
     }
 
-
-    @RequestMapping("/associationInfo")
-    @ResponseBody
-    public ModelAndView associationInfo(int id) {
+    /**
+     * 获取社团详情
+     * @param id 社团ID
+     */
+    @GetMapping("/associationInfo")
+    public ResponseData associationInfo(@RequestParam int id) {
         Association association = this.associationService.getAssociationIdById(id);
-        ModelAndView mv = new ModelAndView();
-        mv.addObject("association", association);
-        mv.setViewName(PREFIX + "association_info");
-        return mv;
+        return ResponseData.success(association);
     }
 
-    @RequestMapping("/associationInfoUpdate")
-    @ResponseBody
-    public ModelAndView associationInfoUpdate(HttpServletRequest request,int id,HttpSession session) {
-        User user = (User)session.getAttribute("user");
+    /**
+     * 更新社团信息
+     * @param request 请求参数
+     * @param id 社团ID
+     * @param session 用户会话
+     */
+    @PutMapping("/associationInfoUpdate")
+    public ResponseData associationInfoUpdate(HttpServletRequest request, @RequestParam int id, HttpSession session) {
+        User user = (User) session.getAttribute("user");
         List<Integer> userId = this.associationService.getAssociationAdministratorId(id);
         Association association = this.associationService.getAssociationIdById(id);
-        ModelAndView mv = new ModelAndView();
         if (userId.contains(user.getId())) {
             association.setAssociation_type(Integer.parseInt(request.getParameter("association_type")));
             association.setImg(request.getParameter("img"));
             association.setDescription(request.getParameter("description"));
             association.setNotice(request.getParameter("notice"));
             this.associationService.updateAssociation(association);
-            mv.addObject("tips","更新成功。");
-        }else {
-            mv.addObject("tips","更新失败，权限不足！！！");
+            return ResponseData.success("更新成功");
+        } else {
+            return ResponseData.error(403, "权限不足");
         }
-        mv.addObject("association", association);
-        mv.setViewName(PREFIX + "association_info");
-        return mv;
     }
-
 }

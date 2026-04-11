@@ -1,12 +1,12 @@
 <script setup>
-import { ref, nextTick, onMounted, computed } from 'vue'
+import { ref, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 const messages = ref([
   {
     role: 'assistant',
-    content: '你好！我是AI助手，有什么可以帮助你的吗？',
+    content: '你好！我是社团管理系统的AI助手，有什么关于社团活动的问题可以问我吗？',
     time: new Date().toLocaleTimeString()
   }
 ])
@@ -22,34 +22,8 @@ function scrollToBottom() {
   })
 }
 
-function parseContent(content) {
-  const thinkRegex = /<think[\s\S]*?>([\s\S]*?)<\/think>/g
-  const parts = []
-  let lastIndex = 0
-  let match
-
-  while ((match = thinkRegex.exec(content)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push({
-        type: 'text',
-        content: content.slice(lastIndex, match.index)
-      })
-    }
-    parts.push({
-      type: 'think',
-      content: match[1].trim()
-    })
-    lastIndex = match.index + match[0].length
-  }
-
-  if (lastIndex < content.length) {
-    parts.push({
-      type: 'text',
-      content: content.slice(lastIndex)
-    })
-  }
-
-  return parts.length > 0 ? parts : [{ type: 'text', content: content }]
+function formatTime(date) {
+  return new Date(date).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
 async function sendMessage() {
@@ -59,7 +33,7 @@ async function sendMessage() {
   messages.value.push({
     role: 'user',
     content: content,
-    time: new Date().toLocaleTimeString()
+    time: formatTime(new Date())
   })
 
   inputMessage.value = ''
@@ -70,15 +44,14 @@ async function sendMessage() {
   messages.value.push({
     role: 'assistant',
     content: '',
-    time: new Date().toLocaleTimeString()
+    time: formatTime(new Date())
   })
 
   try {
     const response = await fetch('/api/ai/chat', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'text/event-stream'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
         messages: messages.value
@@ -91,7 +64,7 @@ async function sendMessage() {
     })
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
+      throw new Error('请求失败')
     }
 
     const reader = response.body.getReader()
@@ -114,26 +87,17 @@ async function sendMessage() {
           try {
             const json = JSON.parse(data)
             if (json.error) {
-              const err = json.error
-              const msg =
-                typeof err === 'string'
-                  ? err
-                  : err.message || err.code || JSON.stringify(err)
-              messages.value[aiMessageIndex].content = msg
+              messages.value[aiMessageIndex].content = '抱歉，服务出现问题，请稍后再试。'
               scrollToBottom()
               continue
             }
             if (json.choices && json.choices[0] && json.choices[0].delta) {
               const delta = json.choices[0].delta
-              // 魔搭 / Qwen3 等流式片段常在 reasoning_content，仅累加 content 会整段空白
               const parts = []
               if (typeof delta.content === 'string' && delta.content.length) {
                 parts.push(delta.content)
               }
-              if (
-                typeof delta.reasoning_content === 'string' &&
-                delta.reasoning_content.length
-              ) {
+              if (typeof delta.reasoning_content === 'string' && delta.reasoning_content.length) {
                 parts.push(delta.reasoning_content)
               }
               if (parts.length) {
@@ -151,7 +115,7 @@ async function sendMessage() {
       }
     }
   } catch (error) {
-    messages.value[aiMessageIndex].content = '抱歉，发生了错误：' + error.message
+    messages.value[aiMessageIndex].content = '抱歉，连接失败，请检查后端服务是否启动。'
   } finally {
     isLoading.value = false
     scrollToBottom()
@@ -173,8 +137,8 @@ function clearChat() {
   messages.value = [
     {
       role: 'assistant',
-      content: '你好！我是AI助手，有什么可以帮助你的吗？',
-      time: new Date().toLocaleTimeString()
+      content: '对话已清空，有什么可以帮你的吗？',
+      time: formatTime(new Date())
     }
   ]
 }
@@ -185,153 +149,162 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="ai-chat-container">
-    <div class="chat-header">
-      <button class="back-btn" @click="goBack">
-        <span>←</span> 返回
-      </button>
-      <h2>AI 智能问答</h2>
-      <button class="clear-btn" @click="clearChat">
-        清空对话
-      </button>
-    </div>
-
-    <div class="messages-container" ref="messagesContainer">
-      <div
-        v-for="(message, index) in messages"
-        :key="index"
-        :class="['message', message.role]"
-      >
-        <div class="message-avatar">
-          {{ message.role === 'user' ? '👤' : '🤖' }}
+  <div class="ai-chat-page">
+    <header class="chat-header">
+      <div class="header-left">
+        <el-button text @click="goBack">
+          <el-icon size="20"><Back /></el-icon>
+        </el-button>
+      </div>
+      <div class="header-center">
+        <div class="ai-avatar">
+          <el-icon size="24"><ChatDotRound /></el-icon>
         </div>
-        <div class="message-content">
-          <div class="message-text">
-            <template v-for="(part, pIndex) in parseContent(message.content)" :key="pIndex">
-              <div v-if="part.type === 'think'" class="think-block">
-                <div class="think-header">
-                  <span class="think-icon">💭</span>
-                  <span class="think-title">思考过程</span>
-                </div>
-                <div class="think-content">{{ part.content }}</div>
-              </div>
-              <span v-else>{{ part.content }}</span>
-            </template>
-          </div>
-          <div class="message-time">{{ message.time }}</div>
+        <div class="ai-info">
+          <h1>AI 智能助手</h1>
+          <span class="status">在线</span>
         </div>
       </div>
-      <div v-if="isLoading && !messages[messages.length - 1]?.content" class="message assistant loading">
-        <div class="message-avatar">🤖</div>
-        <div class="message-content">
-          <div class="typing-indicator">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </div>
+      <div class="header-right">
+        <el-button text @click="clearChat" title="清空对话">
+          <el-icon size="20"><Delete /></el-icon>
+        </el-button>
       </div>
-    </div>
+    </header>
 
-    <div class="input-container">
-      <div class="input-wrapper">
-        <textarea
-          v-model="inputMessage"
-          placeholder="请输入您的问题..."
-          @keydown="handleKeydown"
-          rows="1"
-        ></textarea>
-        <button
-          class="send-btn"
-          @click="sendMessage"
-          :disabled="!inputMessage.trim() || isLoading"
+    <main class="chat-main">
+      <div class="messages-wrapper" ref="messagesContainer">
+        <div
+          v-for="(message, index) in messages"
+          :key="index"
+          :class="['message', message.role]"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
-          </svg>
-        </button>
+          <div class="message-avatar">
+            <el-icon v-if="message.role === 'user'" size="20"><User /></el-icon>
+            <el-icon v-else size="20"><ChatDotRound /></el-icon>
+          </div>
+          <div class="message-bubble">
+            <div class="message-content" v-html="message.content.replace(/\n/g, '<br>')"></div>
+            <div class="message-time">{{ message.time }}</div>
+          </div>
+        </div>
+
+        <div v-if="isLoading" class="message assistant">
+          <div class="message-avatar">
+            <el-icon size="20"><ChatDotRound /></el-icon>
+          </div>
+          <div class="message-bubble loading">
+            <div class="loading-dots">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </main>
+
+    <footer class="chat-footer">
+      <div class="input-wrapper">
+        <el-input
+          v-model="inputMessage"
+          type="textarea"
+          :rows="1"
+          resize="none"
+          placeholder="输入你的问题，按 Enter 发送..."
+          @keydown.enter.prevent="handleKeydown"
+          :disabled="isLoading"
+        />
+        <el-button
+          type="primary"
+          :disabled="!inputMessage.trim() || isLoading"
+          @click="sendMessage"
+          circle
+        >
+          <el-icon><Promotion /></el-icon>
+        </el-button>
+      </div>
+      <p class="footer-tip">AI 助手可能会产生不准确的信息，请谨慎参考</p>
+    </footer>
   </div>
 </template>
 
 <style scoped>
-.ai-chat-container {
+.ai-chat-page {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
 }
 
 .chat-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 24px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+  padding: 12px 20px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  z-index: 10;
 }
 
-.chat-header h2 {
-  margin: 0;
-  color: #333;
-  font-size: 20px;
+.header-left,
+.header-right {
+  width: 80px;
+}
+
+.header-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.header-center {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ai-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #409eff, #66b1ff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.ai-info h1 {
+  font-size: 16px;
   font-weight: 600;
+  color: #1f2937;
+  margin: 0;
 }
 
-.back-btn, .clear-btn {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.3s ease;
+.status {
+  font-size: 12px;
+  color: #10b981;
 }
 
-.back-btn {
-  background: #f0f0f0;
-  color: #333;
-}
-
-.back-btn:hover {
-  background: #e0e0e0;
-}
-
-.clear-btn {
-  background: #ff6b6b;
-  color: white;
-}
-
-.clear-btn:hover {
-  background: #ff5252;
-}
-
-.messages-container {
+.chat-main {
   flex: 1;
+  overflow: hidden;
+  padding: 20px;
+}
+
+.messages-wrapper {
+  height: 100%;
   overflow-y: auto;
-  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 10px 0;
 }
 
 .message {
   display: flex;
   gap: 12px;
-  max-width: 80%;
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  max-width: 85%;
 }
 
 .message.user {
@@ -344,189 +317,127 @@ onMounted(() => {
 }
 
 .message-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  background: white;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   flex-shrink: 0;
 }
 
-.message-content {
-  background: white;
-  padding: 12px 16px;
+.message.user .message-avatar {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+}
+
+.message.assistant .message-avatar {
+  background: linear-gradient(135deg, #409eff, #66b1ff);
+  color: #fff;
+}
+
+.message-bubble {
+  background: #fff;
   border-radius: 16px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-  max-width: calc(100% - 60px);
+  padding: 14px 18px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  border-top-left-radius: 4px;
 }
 
-.message.user .message-content {
-  background: #667eea;
-  color: white;
+.message.user .message-bubble {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 4px;
 }
 
-.message-text {
+.message-content {
   font-size: 15px;
-  line-height: 1.6;
-  word-wrap: break-word;
-  white-space: pre-wrap;
-}
-
-.think-block {
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  border-left: 3px solid #6c5ce7;
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin: 8px 0;
-  font-size: 14px;
-}
-
-.think-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  color: #6c5ce7;
-  font-weight: 600;
-}
-
-.think-icon {
-  font-size: 16px;
-}
-
-.think-title {
-  font-size: 13px;
-}
-
-.think-content {
-  color: #666;
-  font-size: 13px;
-  line-height: 1.5;
-  white-space: pre-wrap;
+  line-height: 1.7;
+  word-break: break-word;
 }
 
 .message-time {
   font-size: 11px;
-  color: #999;
+  opacity: 0.6;
   margin-top: 6px;
   text-align: right;
 }
 
-.message.user .message-time {
-  color: rgba(255, 255, 255, 0.7);
+.message-bubble.loading {
+  padding: 16px 24px;
 }
 
-.typing-indicator {
+.loading-dots {
   display: flex;
-  gap: 4px;
-  padding: 8px 4px;
+  gap: 6px;
 }
 
-.typing-indicator span {
+.loading-dots span {
   width: 8px;
   height: 8px;
-  background: #999;
+  background: #9ca3af;
   border-radius: 50%;
-  animation: typing 1.4s infinite;
+  animation: bounce 1.4s infinite ease-in-out;
 }
 
-.typing-indicator span:nth-child(2) {
-  animation-delay: 0.2s;
+.loading-dots span:nth-child(1) { animation-delay: 0s; }
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+  40% { transform: scale(1); opacity: 1; }
 }
 
-.typing-indicator span:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-@keyframes typing {
-  0%, 60%, 100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(-10px);
-  }
-}
-
-.input-container {
-  padding: 16px 24px 24px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
+.chat-footer {
+  padding: 12px 20px 20px;
+  background: #fff;
+  box-shadow: 0 -1px 3px rgba(0,0,0,0.05);
 }
 
 .input-wrapper {
   display: flex;
   gap: 12px;
-  background: #f5f5f5;
-  border-radius: 24px;
-  padding: 8px 8px 8px 20px;
   align-items: flex-end;
+  max-width: 800px;
+  margin: 0 auto;
 }
 
-.input-wrapper textarea {
+.input-wrapper .el-textarea {
   flex: 1;
-  border: none;
-  background: transparent;
-  resize: none;
-  font-size: 15px;
-  line-height: 1.5;
-  max-height: 120px;
-  padding: 8px 0;
-  outline: none;
-  font-family: inherit;
 }
 
-.input-wrapper textarea::placeholder {
-  color: #999;
-}
-
-.send-btn {
-  width: 40px;
-  height: 40px;
-  border: none;
-  border-radius: 50%;
-  background: #667eea;
-  color: white;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
+.input-wrapper .el-button {
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
 }
 
-.send-btn:hover:not(:disabled) {
-  background: #5a67d8;
-  transform: scale(1.05);
+.footer-tip {
+  text-align: center;
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 10px auto 0;
+  max-width: 800px;
 }
 
-.send-btn:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
+@media (max-width: 768px) {
+  .message {
+    max-width: 90%;
+  }
 
-.send-btn svg {
-  width: 18px;
-  height: 18px;
-}
+  .header-left,
+  .header-right {
+    width: 60px;
+  }
 
-.messages-container::-webkit-scrollbar {
-  width: 6px;
-}
+  .ai-info h1 {
+    font-size: 14px;
+  }
 
-.messages-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.messages-container::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
-  border-radius: 3px;
-}
-
-.messages-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.5);
+  .chat-main {
+    padding: 12px;
+  }
 }
 </style>
